@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Générer le dossier Android
+        run: |
+          flutter create --platforms=android --org com.trakora --project-name lecteur_vocal .
+          rm -rf test
+
+      - name: Permissions et nom de l'app
+        run: |
+          python3 - <<'EOF'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          add = '''<uses-permission android:name="android.permission.INTERNET"/>
+              <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+              <application'''
+          s = s.replace('<application', add, 1)
+          s = s.replace('android:label="lecteur_vocal"', 'android:label="Lecteur Vocal"')
+          open(p, 'w').write(s)
+          EOF
+
+      - run: flutter pub get
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lecteur-vocal-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
