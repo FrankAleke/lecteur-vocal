@@ -39,6 +39,23 @@ jobs:
           open(p, 'w').write(s)
           EOF
 
+      - name: Forcer compileSdk 36 pour les plugins
+        run: |
+          cat >> android/build.gradle.kts <<'EOF'
+
+          subprojects {
+              if (!state.executed) {
+                  afterEvaluate {
+                      extensions.findByName("android")?.let { ext ->
+                          ext.javaClass.methods
+                              .firstOrNull { it.name == "setCompileSdk" || it.name == "setCompileSdkVersion" }
+                              ?.invoke(ext, 36)
+                      }
+                  }
+              }
+          }
+          EOF
+
       - run: flutter pub get
       - run: flutter build apk --release
 
