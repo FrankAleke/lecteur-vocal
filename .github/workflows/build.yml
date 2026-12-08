@@ -47,9 +47,16 @@ jobs:
               if (!state.executed) {
                   afterEvaluate {
                       extensions.findByName("android")?.let { ext ->
-                          ext.javaClass.methods
-                              .firstOrNull { it.name == "setCompileSdk" || it.name == "setCompileSdkVersion" }
-                              ?.invoke(ext, 36)
+                          runCatching {
+                              ext.javaClass.methods
+                                  .firstOrNull {
+                                      (it.name == "setCompileSdk" || it.name == "setCompileSdkVersion") &&
+                                          it.parameterTypes.size == 1 &&
+                                          (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                                              it.parameterTypes[0] == Int::class.javaObjectType)
+                                  }
+                                  ?.invoke(ext, 36)
+                          }
                       }
                   }
               }
